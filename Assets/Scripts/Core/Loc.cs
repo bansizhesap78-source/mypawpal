@@ -561,7 +561,7 @@ namespace PatiDostum
             { "photo_old", new[] { "Bu telefonda kaydedilemiyor (Android 10+ gerekir)", "Can't save on this phone (needs Android 10+)" } },
             { "photo_error", new[] { "Fotoğraf kaydedilemedi", "Couldn't save the photo" } },
             { "photo_saving", new[] { "Kaydediliyor...", "Saving..." } },
-            { "photo_denied", new[] { "Fotoğraflar izni gerekli: Ayarlar > Pati Dostum > Fotoğraflar", "Photos access needed: Settings > My Paw Pal > Photos" } },
+            { "photo_denied", new[] { "Fotoğraflar izni gerekli: Ayarlar > Pati Dostum > Fotoğraflar", "Photos access needed: Settings > Alpi's Paw Pal > Photos" } },
             { "photo_locked", new[] { "Foto Paketi", "Photo Pack" } },
             { "pets_breed", new[] { "YAVRU", "BABY" } },
             { "pets_child_of", new[] { "Anne-baba: {0}", "Parents: {0}" } },

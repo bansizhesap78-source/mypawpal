@@ -26,14 +26,14 @@ namespace PatiDostum.EditorTools
     public static class IOSBuilder
     {
         public const string BundleId = SceneBuilder.PackageName;
-        public const string DisplayNameEn = "My Paw Pal";
+        public const string DisplayNameEn = "Alpi's Paw Pal";
         public const string DisplayNameTr = "Pati Dostum";
         // Xcode ürün adı boşluk ve kesme işareti taşımasın; telefonda görünen ad Info.plist'ten gelir
         private const string BuildProductName = "MyPawPal";
         private const string TargetIos = "15.0";
         private const string IconSource = "Art/Icon/app_icon.png";
 
-        private const string UsageEn = "My Paw Pal saves the photos you take in the photo studio to your Photos library.";
+        private const string UsageEn = "Alpi's Paw Pal saves the photos you take in the photo studio to your Photos library.";
         private const string UsageTr = "Pati Dostum, foto stüdyosunda çektiğin fotoğrafları Fotoğraflar'a kaydeder.";
 
         public static void Build()
