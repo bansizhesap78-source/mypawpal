@@ -1,0 +1,63 @@
+name: iOS sertifikaları (listele / CI geliştirme sertifikalarını sil)
+
+# Her ios-sign çalışması temiz bir Mac'te otomatik imza yaptığı için Apple'da yeni bir "Created via API" geliştirme
+# sertifikası açılır; özel anahtarı çalışmayla birlikte silinir, sertifika bir daha kullanılamaz. Bunlar birikip
+# sınırı doldurunca arşivleme "maximum number of certificates" hatası verir. Bu iş onları listeler ve isteğe bağlı siler.
+# Dağıtım sertifikalarına ve elle oluşturulmuş sertifikalara dokunmaz.
+
+on:
+  workflow_dispatch:
+    inputs:
+      revoke:
+        description: "API ile oluşturulmuş geliştirme sertifikaları silinsin mi? (kapalıysa yalnızca listeler)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  certs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      REVOKE: ${{ inputs.revoke }}
+    steps:
+      - run: pip install --quiet pyjwt cryptography requests
+      - shell: python
+        run: |
+          import base64, os, sys, time, jwt, requests
+          key = os.environ["ASC_KEY_P8"]
+          if "BEGIN PRIVATE KEY" not in key:
+              key = base64.b64decode(key).decode()
+          now = int(time.time())
+          token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1000,
+                              "aud": "appstoreconnect-v1"}, key, algorithm="ES256",
+                             headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          h = {"Authorization": f"Bearer {token}"}
+          r = requests.get("https://api.appstoreconnect.apple.com/v1/certificates?limit=200", headers=h)
+          r.raise_for_status()
+          certs = r.json()["data"]
+          dev_types = {"DEVELOPMENT", "IOS_DEVELOPMENT", "MAC_APP_DEVELOPMENT"}
+          targets = []
+          print(f"{len(certs)} sertifika:")
+          for c in certs:
+              a = c["attributes"]
+              name = a.get("displayName") or a.get("name") or ""
+              ci = a["certificateType"] in dev_types and name == "Created via API"
+              if ci:
+                  targets.append(c["id"])
+              print(f"  {c['id']}  {a['certificateType']:<24} {a.get('expirationDate','')[:10]}  {name}{'  <- CI' if ci else ''}")
+          print(f"CI geliştirme sertifikası: {len(targets)}")
+          if os.environ.get("REVOKE") != "true":
+              sys.exit(0)
+          failed = 0
+          for cid in targets:
+              d = requests.delete(f"https://api.appstoreconnect.apple.com/v1/certificates/{cid}", headers=h)
+              print(f"  sil {cid}: HTTP {d.status_code}")
+              failed += d.status_code != 204
+          sys.exit(1 if failed else 0)
